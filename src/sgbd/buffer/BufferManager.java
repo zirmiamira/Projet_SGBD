@@ -309,5 +309,3 @@ public  class BufferManager implements IBufferManager {
         throw new DBMSException("La page demandée n'est pas présente dans le buffer pool.");
     }
 }
-
-}
