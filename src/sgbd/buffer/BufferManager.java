@@ -208,8 +208,21 @@ public  class BufferManager implements IBufferManager {
      * @return The pin count of the page if the page is in the buffer pool
      * @throws DBMSException
      */
-    public  int getPinCount(IPageId pageId) throws DBMSException{
-    	return 0;
+    public int getPinCount(IPageId pageId) throws DBMSException {
+        if (!isInitialized) {
+            throw new DBMSException("Le BufferManager n'est pas initialisé.");
+        }
+        if (pageId == null) {
+            throw new DBMSException("L'identifiant de page ne peut pas être null.");
+        }
+
+        for (Frame frame : bufferPool) {
+            if (frame.pageId != null && frame.pageId.equals(pageId)) {
+                return frame.pinCount;
+            }
+        }
+
+        throw new DBMSException("La page demandee n'est pas presente dans le buffer pool.");
     }
 
     /**
@@ -219,9 +232,22 @@ public  class BufferManager implements IBufferManager {
      * @return Rhe dirty flag of the page if the page is in the buffer pool 
      * @throws DBMSException
      */
-    public  boolean getDirtyFlag(IPageId pageId) throws DBMSException{
-    	return false;
-    	}
+    public boolean getDirtyFlag(IPageId pageId) throws DBMSException {
+        if (!isInitialized) {
+            throw new DBMSException("Le BufferManager n'est pas initialise.");
+        }
+        if (pageId == null) {
+            throw new DBMSException("L'identifiant de page ne peut pas être null.");
+        }
+
+        for (Frame frame : bufferPool) {
+            if (frame.pageId != null && frame.pageId.equals(pageId)) {
+                return frame.dirtyFlag;
+            }
+        }
+
+        throw new DBMSException("La page demandée n'est pas présente dans le buffer pool.");
+    }
 }
 
 }
