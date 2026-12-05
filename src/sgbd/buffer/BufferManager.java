@@ -6,8 +6,6 @@ import sgbd.disk.IPageId;
 public  class BufferManager implements IBufferManager {
 	
 	
-	    private int pageSize;
-	    private int bufferCount;
 	    private ReplacementPolicy policy;
 	    private IDiskManager diskManager;
 	    private Frame[] bufferPool;
@@ -73,8 +71,6 @@ public  class BufferManager implements IBufferManager {
         }
 
         // Initialisation des attributs
-        this.pageSize = pageSize;
-        this.bufferCount = bufferCount;
         this.policy = policy;
         this.diskManager = diskManager;
 
