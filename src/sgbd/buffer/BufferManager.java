@@ -97,15 +97,14 @@ public  class BufferManager implements IBufferManager {
      * @throws DBMSException
      */
     public ByteBuffer getPage(IPageId pageId) throws DBMSException {
-        // 1. Vérifications de base
+        //  Vérifications de base
         if (!isInitialized) {
             throw new DBMSException("Le BufferManager n'est pas initialisé.");
         }
-        if (pageId == null) {
+        if (pageId == null || pageId.getIndex() < 0 ) {
             throw new DBMSException("L'identifiant de page ne peut pas être null.");
         }
-
-        // 2. Cas 1 (Buffer Hit) : La page est déjà chargée en RAM
+        // Cas 1  La page est déjà chargée en RAM
         for (Frame frame : bufferPool) {
             if (frame.pageId != null && frame.pageId.equals(pageId)) {
                 frame.pinCount++;
@@ -113,7 +112,7 @@ public  class BufferManager implements IBufferManager {
             }
         }
 
-        // 3. Cas 2 (Buffer Miss) : Chercher d'abord une frame vide (jamais utilisée)
+        // Cas 2 Chercher d'abord une frame vide (jamais utilisée)
         Frame targetFrame = null;
         for (Frame frame : bufferPool) {
             if (frame.pageId == null) {
@@ -122,7 +121,7 @@ public  class BufferManager implements IBufferManager {
             }
         }
 
-        // 4. Cas 3 : Si aucune frame n'est vide, appliquer la politique de remplacement (LRU ou MRU)
+        // Cas 3 : Si aucune frame n'est vide, appliquer la politique de remplacement (LRU ou MRU)
         // On cherche uniquement parmi les frames libres (pinCount == 0)
         if (targetFrame == null) {
             for (Frame frame : bufferPool) {
@@ -151,17 +150,17 @@ public  class BufferManager implements IBufferManager {
             throw new DBMSException("Buffer pool saturé : aucune frame disponible (toutes ont pinCount > 0).");
         }
 
-        // 5. Si la frame victime contenait une page modifiée, on la sauvegarde sur disque
+        // Si la frame contenait une page modifiée, on la sauvegarde sur disque
         if (targetFrame.pageId != null && targetFrame.dirtyFlag) {
             diskManager.WritePage(targetFrame.pageId, targetFrame.buffer);
             targetFrame.dirtyFlag = false;
         }
 
-        // 6. Chargement de la nouvelle page depuis le disque dans le buffer de la frame
+        //  Chargement de la nouvelle page depuis le disque dans le buffer de la frame
         targetFrame.buffer.clear(); // Remet position = 0 et limit = capacity avant lecture
         diskManager.ReadPage(pageId, targetFrame.buffer);
 
-        // 7. Mise à jour des métadonnées de la frame
+        //  Mise à jour des métadonnées de la frame
         targetFrame.pageId = pageId;
         targetFrame.pinCount = 1;
         targetFrame.dirtyFlag = false;
@@ -171,16 +170,52 @@ public  class BufferManager implements IBufferManager {
 
     
     /**
+
+	@Override
+	 /**
      * Releases a previously requested page.
      *
      * @param pageId   The identifier of the page to free.
      * @param valDirty Whether the page content has been modified.
      * @throws DBMSException
      */
-    public void freePage(IPageId pageId, boolean valDirty) throws DBMSException{
-    	
-    }
-
+	
+	public void freePage(IPageId pageId, boolean valDirty) throws DBMSException {
+	
+	    // Vérifier l'initialisation
+	    if (!isInitialized) {
+	        throw new BufferManagerException("Le BufferManager doit être initialisé avant toute utilisation.");
+	    }
+	    // Vérifier l'identifiant
+	    if (pageId == null || pageId.getIndex()<0 ) {
+	        throw new BufferManagerException("L'identifiant de page ne peut pas être null.");
+	    }
+	    // Rechercher la page dans le BufferPool
+	    for (Frame frame : bufferPool) {
+	
+	        if (frame.pageId != null && frame.pageId.equals(pageId)) {
+	            // Vérifier que la page est actuellement épinglée
+	            if (frame.pinCount <= 0) {
+	                throw new BufferManagerException("Impossible de libérer la page : elle est déjà libre.");
+	            }
+	            // Mettre à jour le dirty flag
+	            if (valDirty) {
+	                frame.dirtyFlag = true;
+	            }
+	            // Décrémenter le pin count
+	            frame.pinCount--;
+	            if (frame.pinCount == 0) {
+	                frame.t = System.nanoTime();
+	            }
+	            return;
+	        }
+	    }
+	
+	    // La page n'existe pas dans le BufferPool
+	    throw new BufferManagerException("Impossible de libérer la page : elle n'est pas présente dans le BufferPool.");
+	}
+	
+	@Override
     /**
      * Updates the current replacement policy.
      * Overrides the policy previously configured.
@@ -188,18 +223,44 @@ public  class BufferManager implements IBufferManager {
      * @param policy The new replacement policy to use.
      * @throws DBMSException
      */
-    public void setPolicy(ReplacementPolicy policy) throws DBMSException{
-    	
-    }
+
+	public void setPolicy(ReplacementPolicy policy) throws DBMSException {
+	    if (!isInitialized) {
+	        throw new BufferManagerException("BufferManager is not initialized.");
+	    }
+
+	    if (policy == null) {
+	        throw new BufferManagerException("Replacement policy cannot be null.");
+	    }
+
+	    this.policy = policy;
+	}
+
 
     /**
      * Saves all modified pages (dirty == true/1) to disk via the DiskManager,
      *
      * @throws DBMSException
      */
-   public  void saveBuffers() throws DBMSException{
-	   
-   }
+   @Override
+	public void saveBuffers() throws DBMSException {
+	
+	    // Vérifier que le BufferManager est initialisé
+	    if (!isInitialized) {
+	        throw new BufferManagerException("Le BufferManager doit être initialisé avant toute utilisation.");
+	    }
+	
+	    // Parcourir toutes les frames du BufferPool
+	    for (Frame frame : bufferPool) {
+	        // Vérifier que la frame contient une page modifiée
+	        if (frame.pageId != null && frame.dirtyFlag) {
+	            // Sauvegarder la page sur disque
+	            diskManager.WritePage(frame.pageId, frame.buffer);
+	            // La page n'est plus considérée comme modifiée
+	            frame.dirtyFlag = false;
+	        }
+	    }
+	}
 
     /**
      * Retrieves the current pin count of the specified page in the buffer pool.
@@ -212,7 +273,7 @@ public  class BufferManager implements IBufferManager {
         if (!isInitialized) {
             throw new DBMSException("Le BufferManager n'est pas initialisé.");
         }
-        if (pageId == null) {
+        if (pageId == null || pageId.getIndex()<0 ){
             throw new DBMSException("L'identifiant de page ne peut pas être null.");
         }
 
@@ -236,7 +297,7 @@ public  class BufferManager implements IBufferManager {
         if (!isInitialized) {
             throw new DBMSException("Le BufferManager n'est pas initialise.");
         }
-        if (pageId == null) {
+        if (pageId == null || pageId.getIndex()<0 ) {
             throw new DBMSException("L'identifiant de page ne peut pas être null.");
         }
 
