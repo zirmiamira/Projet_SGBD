@@ -101,7 +101,7 @@ public  class BufferManager implements IBufferManager {
         if (!isInitialized) {
             throw new DBMSException("Le BufferManager n'est pas initialisé.");
         }
-        if (pageId == null || pageId.getIndex() < 0 ) {
+        if (pageId == null ) {
             throw new DBMSException("L'identifiant de page ne peut pas être null.");
         }
         // Cas 1  La page est déjà chargée en RAM
@@ -187,7 +187,7 @@ public  class BufferManager implements IBufferManager {
 	        throw new BufferManagerException("Le BufferManager doit être initialisé avant toute utilisation.");
 	    }
 	    // Vérifier l'identifiant
-	    if (pageId == null || pageId.getIndex()<0 ) {
+	    if (pageId == null ) {
 	        throw new BufferManagerException("L'identifiant de page ne peut pas être null.");
 	    }
 	    // Rechercher la page dans le BufferPool
@@ -273,7 +273,7 @@ public  class BufferManager implements IBufferManager {
         if (!isInitialized) {
             throw new DBMSException("Le BufferManager n'est pas initialisé.");
         }
-        if (pageId == null || pageId.getIndex()<0 ){
+        if (pageId == null ){
             throw new DBMSException("L'identifiant de page ne peut pas être null.");
         }
 
@@ -297,7 +297,7 @@ public  class BufferManager implements IBufferManager {
         if (!isInitialized) {
             throw new DBMSException("Le BufferManager n'est pas initialise.");
         }
-        if (pageId == null || pageId.getIndex()<0 ) {
+        if (pageId == null ) {
             throw new DBMSException("L'identifiant de page ne peut pas être null.");
         }
 
