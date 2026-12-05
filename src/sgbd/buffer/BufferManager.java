@@ -1,6 +1,5 @@
 package sgbd.buffer;
 import java.nio.ByteBuffer;
-import sgbd.common.DBMSException;
 import sgbd.disk.IDiskManager;
 import sgbd.disk.IPageId;
 
