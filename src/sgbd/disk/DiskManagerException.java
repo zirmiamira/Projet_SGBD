@@ -1,4 +1,5 @@
 package sgbd.disk;
+import sgbd.buffer.DBMSException;
 /**
  * Exception thrown when an error occurs within the DiskManager layer.
  */
