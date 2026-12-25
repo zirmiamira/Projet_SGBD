@@ -1,6 +1,7 @@
 package sgbd.buffer;
 import java.nio.ByteBuffer;
-
+import sgbd.disk.IDiskManager;
+import sgbd.disk.IPageId;
 /**
  * Interface representing the buffer manager API exposed to upper layers.
  */
